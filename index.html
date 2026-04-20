@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>每日热歌 Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --accent: #3b82f6;
+            --shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .dark {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border: #334155;
+            --shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 2rem;
+            transition: all 0.3s;
+        }
+        .header {
+            max-width: 1400px;
+            margin: 0 auto 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        h1 { font-size: 1.875rem; font-weight: 700; }
+        .controls { display: flex; gap: 1rem; align-items: center; }
+        input[type="date"] {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            background: var(--card);
+            color: var(--text);
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            appearance: none;
+            -webkit-appearance: none;
+            position: relative;
+            min-width: 140px;
+        }
+        input[type="date"]:hover {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        input[type="date"]:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.5);
+            cursor: pointer;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator:hover {
+            opacity: 1;
+        }
+        .dark input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.8);
+        }
+        .theme-toggle {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            background: var(--card);
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+        }
+        .theme-toggle:hover { border-color: var(--accent); }
+        .grid {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2.5rem;
+        }
+        .card {
+            background: var(--card);
+            border-radius: 0.75rem;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .card-title { font-weight: 600; font-size: 1rem; }
+        .card-body { padding: 0.5rem; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.875rem; table-layout: fixed; }
+        th, td { padding: 0.875rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: rgba(0,0,0,0.02); }
+        
+        /* Fixed column widths - same for both tables */
+        th:nth-child(1), td:nth-child(1) { width: 60px; text-align: center; }
+        th:nth-child(2), td:nth-child(2) { width: 200px; }
+        th:nth-child(3), td:nth-child(3) { width: 100px; }
+        th:nth-child(4), td:nth-child(4) { width: 100px; }
+        th:nth-child(5), td:nth-child(5) { width: 180px; }
+        
+        th {
+            font-size: 0.75rem; font-weight: 600; color: var(--text-secondary);
+            text-transform: uppercase; text-align: left;
+        }
+        th:nth-child(1) { text-align: center; }
+        
+        .rank {
+            width: 28px; height: 28px; display: flex;
+            align-items: center; justify-content: center;
+            border-radius: 0.375rem; font-weight: 700; font-size: 0.875rem;
+            margin: 0 auto;
+        }
+        .rank.top3 { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #fff; }
+        .rank { background: var(--border); color: var(--text-secondary); }
+        
+        .song-info { display: flex; align-items: center; gap: 8px; }
+        .song-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .artist { font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        
+        .play-btn {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.2s;
+            padding: 0;
+        }
+        .play-btn:hover {
+            transform: scale(1.1);
+            background: #2563eb;
+        }
+        .play-btn svg {
+            width: 10px;
+            height: 10px;
+            fill: currentColor;
+            margin-left: 1px;
+        }
+        
+        .platform { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; }
+        .platform-logo {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+        .platform-text { color: var(--text-secondary); }
+        .platform-gap { display: inline-block; width: 8px; }
+        
+        .genre-tag {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .genre-pop { background: #dbeafe; color: #1e40af; }
+        .dark .genre-pop { background: #1e3a5f; color: #93bbfc; }
+        .genre-folk { background: #dcfce7; color: #166534; }
+        .dark .genre-folk { background: #14522d; color: #86efac; }
+        .genre-electronic { background: #f3e8ff; color: #7c3aed; }
+        .dark .genre-electronic { background: #4c1d95; color: #c4b5fd; }
+        .genre-rock { background: #fee2e2; color: #dc2626; }
+        .dark .genre-rock { background: #7f1d1d; color: #fca5a5; }
+        .genre-hiphop { background: #fef3c7; color: #d97706; }
+        .dark .genre-hiphop { background: #78350f; color: #fcd34d; }
+        .genre-ballad { background: #fce7f3; color: #be185d; }
+        .dark .genre-ballad { background: #831843; color: #fbcfe8; }
+        .genre-ost { background: #e0f2fe; color: #0284c7; }
+        .dark .genre-ost { background: #0c4a6e; color: #7dd3fc; }
+        .genre-dj { background: #ccfbf1; color: #0f766e; }
+        .dark .genre-dj { background: #115e59; color: #5eead4; }
+        .genre-classic { background: #f3f4f6; color: #4b5563; }
+        .dark .genre-classic { background: #374151; color: #d1d5db; }
+        
+        .metric-score { display: flex; flex-direction: column; gap: 0.25rem; }
+        .metric-value-wrapper { display: flex; align-items: center; gap: 0.5rem; }
+        .metric-number { font-weight: 700; font-size: 1rem; }
+        .metric-number.high { color: #dc2626; }
+        .metric-number.medium { color: #ea580c; }
+        .metric-number.low { color: #16a34a; }
+        .metric-bar { width: 60px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+        .metric-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }
+        .metric-fill.high { background: linear-gradient(90deg, #dc2626, #ef4444); }
+        .metric-fill.medium { background: linear-gradient(90deg, #ea580c, #f97316); }
+        .metric-fill.low { background: linear-gradient(90deg, #16a34a, #22c55e); }
+        .metric-badge { font-size: 0.625rem; padding: 0.125rem 0.375rem; border-radius: 0.25rem; font-weight: 600; }
+        .metric-badge.high { background: #fee2e2; color: #dc2626; }
+        .metric-badge.medium { background: #ffedd5; color: #c2410c; }
+        .metric-badge.low { background: #dcfce7; color: #16a34a; }
+        .dark .metric-badge.high { background: rgba(220,38,38,0.2); }
+        .dark .metric-badge.medium { background: rgba(234,88,12,0.2); }
+        .dark .metric-badge.low { background: rgba(22,163,74,0.2); }
+        .metric-desc { font-size: 0.75rem; color: var(--text-secondary); }
+        
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; opacity: 0; transform: translateY(10px); }
+        @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎵 每日热歌 Dashboard</h1>
+        <div class="controls">
+            <input type="date" id="datePicker" value="2026-04-20">
+            <button class="theme-toggle" onclick="toggleTheme()">🌙 切换主题</button>
+        </div>
+    </div>
+    
+    <div class="grid">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">🔥 全网热歌 Top10</span>
+            </div>
+            <div class="card-body">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>排名</th>
+                            <th>歌曲信息</th>
+                            <th>平台</th>
+                            <th>曲风</th>
+                            <th>热度</th>
+                        </tr>
+                    </thead>
+                    <tbody id="universalBody"></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title"><img src="https://p-mira-img-sign-sgnontt.byteintl.net/tos-mya-i-xobrcjvdq7/1b0cf54091bf4f87bbb6ac8ae24cf033.png~tplv-xobrcjvdq7-image-jpeg.jpeg?lk3s=3523e930&x-orig-authkey=miraorigin&x-orig-expires=1777284000&x-orig-sign=xt5gX8HNW6JvzyS6WnVS6J%2FbwQw%3D" style="height:24px;width:24px;vertical-align:middle;margin-right:6px;border-radius:4px;">汽水热歌 Top10</span>
+            </div>
+            <div class="card-body">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>排名</th>
+                            <th>歌曲信息</th>
+                            <th>平台</th>
+                            <th>曲风</th>
+                            <th>热度</th>
+                        </tr>
+                    </thead>
+                    <tbody id="qishuiBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+<script>
+const LOGOS = {
+    'qqMusic': 'https://p-mira-img-sign-sgnontt.byteintl.net/tos-mya-i-xobrcjvdq7/1beb85fb109f4371bc5abb15a056e768.png~tplv-xobrcjvdq7-image-jpeg.jpeg?lk3s=3523e930&x-orig-authkey=miraorigin&x-orig-expires=1777284000&x-orig-sign=AzCVPTKXHx%2BXubq4%2FFnQlHwdTnE%3D',
+    'kugou': 'https://p-mira-img-sign-sgnontt.byteintl.net/tos-mya-i-xobrcjvdq7/0b487f5ee7674f38b8cd8b6e6d2997ac.png~tplv-xobrcjvdq7-image-jpeg.jpeg?lk3s=3523e930&x-orig-authkey=miraorigin&x-orig-expires=1777284000&x-orig-sign=C7NpZPzjWsTk51QDDPY8W7m1Ccc%3D',
+    'wangyiyun': 'https://p-mira-img-sign-sgnontt.byteintl.net/tos-mya-i-xobrcjvdq7/ab00a87822ca4fc891039667b1629e7d.png~tplv-xobrcjvdq7-image-jpeg.jpeg?lk3s=3523e930&x-orig-authkey=miraorigin&x-orig-expires=1777284000&x-orig-sign=nTBRGiPZqO8hFVpMCcGggNevtOQ%3D',
+    'douyin': 'https://p-mira-img-sign-sgnontt.byteintl.net/tos-mya-i-xobrcjvdq7/b226ccb3756346f6bded852ee8706f0c.png~tplv-xobrcjvdq7-image-jpeg.jpeg?lk3s=3523e930&x-orig-authkey=miraorigin&x-orig-expires=1777284000&x-orig-sign=b2WmAgAFxZ4IIA%2Fa57AjsxiDfvQ%3D',
+    'qishui': 'https://p-mira-img-sign-sgnontt.byteintl.net/tos-mya-i-xobrcjvdq7/1b0cf54091bf4f87bbb6ac8ae24cf033.png~tplv-xobrcjvdq7-image-jpeg.jpeg?lk3s=3523e930&x-orig-authkey=miraorigin&x-orig-expires=1777284000&x-orig-sign=xt5gX8HNW6JvzyS6WnVS6J%2FbwQw%3D'
+};
+
+const platforms = {
+    'QQ音乐': { logo: 'qqMusic', name: 'QQ音乐', searchUrl: 'https://y.qq.com/n/ryqq/search?w=' },
+    '酷狗音乐': { logo: 'kugou', name: '酷狗', searchUrl: 'https://www.kugou.com/yy/html/search.html#searchType=song&searchKeyWord=' },
+    '网易云音乐': { logo: 'wangyiyun', name: '网易云', searchUrl: 'https://music.163.com/#/search/m/?s=' },
+    '抖音': { logo: 'douyin', name: '抖音', searchUrl: 'https://www.douyin.com/search/' },
+    '汽水音乐': { logo: 'qishui', name: '汽水音乐', searchUrl: 'https://www.qishui.com/search?keyword=' },
+    '腾讯由你榜': { logo: 'qqMusic', name: '腾讯由你', searchUrl: 'https://y.qq.com/n/ryqq/search?w=' },
+    '全网综合': { logo: 'douyin', name: '全网综合', searchUrl: 'https://www.douyin.com/search/' }
+};
+
+const mockData = {
+    '2026-04-20': {
+        universal: [
+            { rank: 1, song: '龙耀华夏', artist: '龙友林', platform: '全网综合', genre: '流行/史诗', heat: 98, desc: '播放量突破60亿+' },
+            { rank: 2, song: '有你在的世界', artist: '周深', platform: 'QQ音乐 / 汽水音乐', genre: '流行/抒情', heat: 92, desc: '周深双曲上榜' },
+            { rank: 3, song: '那天下雨了', artist: '周杰伦', platform: 'QQ音乐 / 酷狗音乐', genre: '抒情/流行', heat: 88, desc: '新专辑抒情主打' },
+            { rank: 4, song: '太阳之子', artist: '周杰伦', platform: '腾讯由你榜', genre: '摇滚/电子', heat: 85, desc: '新专辑同名主打' },
+            { rank: 5, song: '热烈盛开', artist: '周深', platform: '抖音 / 汽水音乐', genre: '流行/OST', heat: 82, desc: '电影宣传曲' },
+            { rank: 6, song: '遗失的心跳', artist: '萧亚轩', platform: '网易云音乐', genre: '流行/经典', heat: 78, desc: '经典热歌翻红' },
+            { rank: 7, song: '如果可以', artist: '韦礼安', platform: 'QQ音乐', genre: '抒情/流行', heat: 75, desc: '电影《月老》主题曲' },
+            { rank: 8, song: '乌梅子酱', artist: '李荣浩', platform: '抖音', genre: '流行/说唱', heat: 72, desc: '抖音热歌榜' },
+            { rank: 9, song: '笼', artist: '张碧晨', platform: '网易云音乐 / 汽水音乐', genre: '抒情/OST', heat: 70, desc: '电影片尾曲' },
+            { rank: 10, song: '想见你想见你想见你', artist: '八三夭', platform: '腾讯由你榜', genre: '流行/摇滚', heat: 68, desc: '经典台剧主题曲' }
+        ],
+        qishui: [
+            { rank: 1, song: '传说A Legend', artist: '张艺兴', platform: '汽水音乐', genre: '流行/电子', plays: 12517691 },
+            { rank: 2, song: '人生路漫漫', artist: '唐艺 / 赵乃吉', platform: '汽水音乐', genre: '流行', plays: 8886939 },
+            { rank: 3, song: '小半', artist: '陈粒', platform: '汽水音乐', genre: '民谣/流行', plays: 7223973 },
+            { rank: 4, song: '浮世人', artist: '无畏', platform: '汽水音乐', genre: '流行', plays: 7200491 },
+            { rank: 5, song: 'NO BATIDÃO', artist: '棍圣 / PROPHECY', platform: '汽水音乐', genre: '电子/嘻哈', plays: 6925189 },
+            { rank: 6, song: '青衣（DJ版）', artist: '尘ah.', platform: '汽水音乐', genre: '电子/DJ', plays: 6112398 },
+            { rank: 7, song: '咏春（DJ版）', artist: 'DJ阿布', platform: '汽水音乐', genre: '电子/DJ', plays: 6058768 },
+            { rank: 8, song: '演员', artist: '薛之谦', platform: '汽水音乐', genre: '流行', plays: 5861333 },
+            { rank: 9, song: '恋人', artist: '李荣浩', platform: '汽水音乐', genre: '流行', plays: 5834262 },
+            { rank: 10, song: '叹云兮（DJ版）', artist: 'DJWH', platform: '汽水音乐', genre: '电子/DJ', plays: 5687932 }
+        ]
+    }
+};
+
+function getRankCls(rank) { return rank <= 3 ? 'top3' : ''; }
+function getHeatLevel(heat) { return heat >= 85 ? 'high' : heat >= 70 ? 'medium' : 'low'; }
+function getHeatLabel(heat) { return heat >= 85 ? '爆款' : heat >= 70 ? '热门' : '上升'; }
+function getPlayLevel(plays) { return plays >= 8000000 ? 'high' : plays >= 5000000 ? 'medium' : 'low'; }
+function playsToHeat(plays) { return Math.round(60 + (plays - 5000000) / 200000); }
+function getPlayLabel(plays) { return plays >= 8000000 ? '爆款' : plays >= 5000000 ? '热门' : '上升'; }
+
+function renderPlatform(platformStr) {
+    const parts = platformStr.split(' / ');
+    return parts.map(p => {
+        const info = platforms[p] || { logo: 'qishui', name: p };
+        return '<div class="platform"><img src="' + LOGOS[info.logo] + '" class="platform-logo" alt=""><span class="platform-text">' + info.name + '</span></div>';
+    }).join('<span class="platform-gap"></span>');
+}
+
+function renderGenre(genreStr) {
+    const genreMap = {
+        '流行': 'genre-pop', '民谣': 'genre-folk', '电子': 'genre-electronic',
+        '摇滚': 'genre-rock', '嘻哈': 'genre-hiphop', '说唱': 'genre-hiphop',
+        '抒情': 'genre-ballad', 'OST': 'genre-ost', 'DJ': 'genre-dj', '经典': 'genre-classic'
+    };
+    const parts = genreStr.split(' / ');
+    return parts.map(g => {
+        const cls = genreMap[g] || 'genre-pop';
+        return '<span class="genre-tag ' + cls + '">' + g + '</span>';
+    }).join('');
+}
+
+function renderMetric(value, level, label, desc) {
+    return '<div class="metric-score"><div class="metric-value-wrapper"><span class="metric-number ' + level + '">' + value + '</span><div class="metric-bar"><div class="metric-fill ' + level + '" style="width:' + (level==='high'?90:level==='medium'?70:50) + '%"></div></div><span class="metric-badge ' + level + '">' + label + '</span></div>' + (desc ? '<span class="metric-desc">' + desc + '</span>' : '') + '</div>';
+}
+
+function getPlayUrl(platformStr, song, artist) {
+    const parts = platformStr.split(' / ');
+    const primaryPlatform = parts[0];
+    const info = platforms[primaryPlatform];
+    if (info && info.searchUrl) {
+        return info.searchUrl + encodeURIComponent(song + ' ' + artist);
+    }
+    return '#';
+}
+
+function renderPlayButton(url) {
+    return '<a href="' + url + '" target="_blank" class="play-btn" title="播放"><svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg></a>';
+}
+
+function renderUniversal(data) {
+    document.getElementById('universalBody').innerHTML = data.map((item, i) => {
+        const playUrl = getPlayUrl(item.platform, item.song, item.artist);
+        return '<tr class="fade-in" style="animation-delay:' + (i*0.05) + 's"><td><div class="rank ' + getRankCls(item.rank) + '">' + item.rank + '</div></td><td><div class="song-info">' + renderPlayButton(playUrl) + '<div><div class="song-name">' + item.song + '</div><div class="artist">' + item.artist + '</div></div></div></td><td>' + renderPlatform(item.platform) + '</td><td>' + renderGenre(item.genre) + '</td><td>' + renderMetric(item.heat, getHeatLevel(item.heat), getHeatLabel(item.heat), item.desc) + '</td></tr>';
+    }).join('');
+}
+
+function renderQishui(data) {
+    document.getElementById('qishuiBody').innerHTML = data.map((item, i) => {
+        const playUrl = getPlayUrl(item.platform, item.song, item.artist);
+        return '<tr class="fade-in" style="animation-delay:' + (i*0.05) + 's"><td><div class="rank ' + getRankCls(item.rank) + '">' + item.rank + '</div></td><td><div class="song-info">' + renderPlayButton(playUrl) + '<div><div class="song-name">' + item.song + '</div><div class="artist">' + item.artist + '</div></div></div></td><td>' + renderPlatform(item.platform) + '</td><td>' + renderGenre(item.genre) + '</td><td>' + renderMetric(playsToHeat(item.plays), getPlayLevel(item.plays), getPlayLabel(item.plays), null) + '</td></tr>';
+    }).join('');
+}
+
+function load(date) {
+    const d = mockData[date] || mockData['2026-04-20'];
+    renderUniversal(d.universal);
+    renderQishui(d.qishui);
+}
+
+function toggleTheme() {
+    document.body.classList.toggle('dark');
+}
+
+document.getElementById('datePicker').addEventListener('change', (e) => load(e.target.value));
+load('2026-04-20');
+</script>
+</body>
+</html>
